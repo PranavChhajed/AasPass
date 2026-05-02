@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>AasPaas - Real-time Local Help</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2C4A34">
+  <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+  <!-- VIEW: LANDING -->
+  <div id="view-landing" class="view active">
+    <!-- Radar Background -->
+    <div class="radar-container">
+      <div class="radar-grid"></div>
+      <div class="radar-sweep"></div>
+      <div class="radar-dot dot-1"></div>
+      <div class="radar-dot dot-2"></div>
+      <div class="radar-dot dot-3"></div>
+      <div class="radar-dot dot-center"></div>
+    </div>
+
+    <div class="landing-content-overlay">
+      <div class="landing-header">
+        <div class="landing-logo"><img src="/icons/icon-192x192.png" alt="logo"
+            style="width:28px; height:28px; border-radius:6px;"> AasPaas</div>
+      </div>
+
+      <div class="landing-body">
+        <h1 class="landing-title">Help is already<br>around you.</h1>
+        <p class="landing-subtitle">When you need help NOW. Drop a pin, ask for help, and let locals assist you
+          instantly.</p>
+
+        <div class="live-ticker">
+          <span class="ticker-pulse"></span>
+          <span class="ticker-text">Someone nearby needs help carrying groceries...</span>
+        </div>
+      </div>
+
+      <div class="landing-footer">
+        <button id="btn-goto-login" class="btn-primary large accent">Enter the Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: AUTH -->
+  <div id="view-auth" class="view hidden">
+    <button id="btn-back-landing" class="btn-icon auth-back">←</button>
+    <div class="auth-container">
+      <h2 id="auth-title">Welcome Back</h2>
+      <p id="auth-subtitle" class="text-muted mb-4">Log in to continue helping your community.</p>
+
+      <form id="auth-form">
+        <div id="name-group" class="input-group floating-label hidden">
+          <input type="text" id="auth-name" placeholder=" ">
+          <label for="auth-name">Full Name</label>
+        </div>
+        <div class="input-group floating-label">
+          <input type="email" id="auth-email" placeholder=" " required>
+          <label for="auth-email">Email Address</label>
+        </div>
+        <div class="input-group floating-label">
+          <input type="password" id="auth-password" placeholder=" " required minlength="6">
+          <label for="auth-password">Password</label>
+        </div>
+        <button type="submit" id="btn-auth-submit" class="btn-primary large accent mt-2">Log In</button>
+      </form>
+
+      <div class="auth-toggle">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <button id="btn-toggle-auth" class="btn-text">Sign Up</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: APP -->
+  <div id="view-app" class="view hidden">
+
+    <!-- APP HEADER -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="pulse-dot" id="status-indicator"></span>
+        <h1>AasPaas</h1>
+      </div>
+      <button id="btn-refresh" class="btn-icon" aria-label="Refresh">↻</button>
+    </header>
+
+    <!-- TAB: MAP -->
+    <div id="tab-map" class="tab-content active">
+      <div id="map"></div>
+
+      <div id="empty-state" class="empty-state hidden">
+        <div class="empty-icon">📍</div>
+        <h3>No requests nearby</h3>
+        <p>Be the first to ask for help!</p>
+        <button id="btn-retry-loc" class="btn-primary small mt-3">Retry Location</button>
+      </div>
+
+
+      <button id="fab-add" class="fab">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+          stroke-linecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+
+      <!-- Bottom Sheet: Request Preview -->
+      <div id="preview-sheet" class="bottom-sheet hidden">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+          <span id="preview-status" class="status-badge open">Open</span>
+          <h2 id="preview-title">Need help moving a couch</h2>
+          <p id="preview-desc" class="desc">It's heavy, need one person to help me carry it down one flight of stairs.
+          </p>
+          <div class="sheet-meta">
+            <span id="preview-time" class="time">Just now</span>
+            <button id="preview-btn-detail" class="btn-primary small">View Details</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: FEED -->
+    <div id="tab-feed" class="tab-content hidden">
+      <div class="tab-header">
+        <h2>Nearby Requests</h2>
+      </div>
+      <div id="feed-list" class="history-list">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- TAB: MY ACTIVITY -->
+    <div id="tab-history" class="tab-content hidden" style="padding: 24px; padding-bottom: 100px;">
+      <h2 style="margin-bottom: 24px;">My Activity</h2>
+      <div id="history-list" class="timeline-container">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- TAB: PROFILE -->
+    <div id="tab-profile" class="tab-content hidden">
+      <div class="tab-header">
+        <h2>Profile</h2>
+      </div>
+      <div class="profile-content">
+        <div class="profile-avatar" id="profile-avatar">U</div>
+        <h3 id="profile-name">User Name</h3>
+        <p id="profile-email" class="text-muted">user@email.com</p>
+        <p class="text-muted text-sm mt-2">Member since <span id="profile-date"></span></p>
+
+        <div class="profile-stats-grid mt-4">
+          <div class="stat-box">
+            <h4 id="stat-made">0</h4>
+            <p>Requests Made</p>
+          </div>
+          <div class="stat-box">
+            <h4 id="stat-helped">0</h4>
+            <p>People Helped</p>
+          </div>
+        </div>
+
+        <div class="profile-actions mt-4">
+          <button id="btn-logout" class="btn-primary large outline">Log Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-target="tab-map">
+        <span class="nav-icon">🗺️</span>
+        <span class="nav-label">Map</span>
+      </button>
+      <button class="nav-item" data-target="tab-feed">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Feed</span>
+      </button>
+      <button class="nav-item" data-target="tab-history">
+        <span class="nav-icon">🕒</span>
+        <span class="nav-label">Activity</span>
+      </button>
+      <button class="nav-item" data-target="tab-profile">
+        <span class="nav-icon">👤</span>
+        <span class="nav-label">Profile</span>
+      </button>
+    </nav>
+
+    <!-- FULL SCREEN MODALS (These sit above tabs) -->
+
+    <!-- Create Request Modal -->
+    <div id="create-modal" class="modal hidden">
+      <div class="modal-header">
+        <h2>New Request</h2>
+        <button id="close-modal" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="request-form">
+          <div class="input-group floating-label">
+            <input type="text" id="title" placeholder=" " maxlength="60" required>
+            <label for="title">What do you need help with?</label>
+          </div>
+          <div class="input-group floating-label">
+            <textarea id="description" placeholder=" " maxlength="200" required></textarea>
+            <label for="description">Describe exactly what you need...</label>
+            <span class="char-count" id="desc-count">0/200</span>
+          </div>
+          <div class="input-group row-group">
+            <div class="file-upload">
+              <input type="file" id="image" accept="image/*">
+              <label for="image" class="file-label">
+                <span class="icon">📷</span> <span id="file-name">Add Photo</span>
+              </label>
+            </div>
+            <div class="location-preview">
+              <span class="icon">📍</span> <span id="loc-text">Detecting...</span>
+            </div>
+          </div>
+          <div class="input-group floating-label">
+            <input type="text" id="contact" placeholder=" " required>
+            <label for="contact">Phone or WhatsApp</label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary large accent" id="submit-btn">Post Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Detail View Page -->
+    <div id="detail-view" class="detail-page hidden">
+      <div class="detail-hero" id="detail-hero">
+        <button id="detail-back-btn" class="btn-back">←</button>
+        <button id="detail-share-btn" class="btn-share">↗</button>
+        <div class="hero-gradient"></div>
+        <div class="hero-content">
+          <span id="detail-status" class="status-badge open">Open</span>
+          <h1 id="detail-title">Request Title</h1>
+        </div>
+      </div>
+
+      <div class="detail-body" id="detail-body">
+        <div class="detail-meta">
+          <span id="detail-time" class="time">Posted just now</span>
+          <span id="detail-responses" class="responses">0 responses</span>
+        </div>
+        <p id="detail-desc" class="detail-desc">Description goes here</p>
+        <div class="mini-map-container">
+          <div id="mini-map"></div>
+        </div>
+        <div id="detail-responses-list" class="responses-list hidden mt-4">
+          <h3 class="mb-2">Offers to Help</h3>
+          <div id="responses-container"></div>
+        </div>
+      </div>
+
+      <div class="detail-footer glass-footer">
+        <a id="detail-contact-btn" href="#" class="btn-whatsapp hidden" target="_blank">WhatsApp Requester</a>
+        <button id="detail-help-btn" class="btn-primary large accent pulse">I CAN HELP</button>
+      </div>
+    </div>
+
+    <!-- Respond Modal -->
+    <div id="respond-modal" class="modal glass-modal hidden">
+      <div class="modal-header">
+        <h2>Offer Help</h2>
+        <button id="close-respond-modal" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="success-animation" class="hidden">
+          <div class="checkmark-circle">
+            <div class="checkmark draw"></div>
+          </div>
+          <h3>Response Sent!</h3>
+          <p>They'll contact you soon 🎉</p>
+        </div>
+        <form id="respond-form">
+          <div class="input-group floating-label">
+            <textarea id="resp-message" placeholder=" " required></textarea>
+            <label for="resp-message">I'm nearby and can help with this!</label>
+          </div>
+          <div class="input-group floating-label">
+            <input type="text" id="resp-contact" placeholder=" " required>
+            <label for="resp-contact">Phone or WhatsApp</label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary large accent" id="submit-resp-btn">Send Response</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div> <!-- End App View -->
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Confetti Canvas -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+
+</html>

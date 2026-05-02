@@ -1,10 +1,10 @@
 import { useAuthStore } from '../store/useAuthStore';
 
-const BASE_URL = '/api';
+const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export async function fetchClient(endpoint: string, options: RequestInit = {}) {
   const token = useAuthStore.getState().token;
-  
+
   const headers: Record<string, string> = {
     ...((options.headers as Record<string, string>) || {})
   };
